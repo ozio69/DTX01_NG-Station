@@ -1,0 +1,251 @@
+﻿using System;
+using System.Collections.Generic;
+using System.ComponentModel;
+using System.Data;
+using System.Drawing;
+using System.IO;
+using System.Linq;
+using System.Text;
+using System.Text.RegularExpressions;
+using System.Threading.Tasks;
+using System.Windows.Forms;
+
+namespace DTX01_NGWorkStation
+{
+    public partial class Form1: Form
+    {
+        List<StationInfo> stations = new List<StationInfo>
+        {
+            new StationInfo { Id=13, Name="二保+燒SN", HasNG=true, NeedPcbaSN=true },
+            new StationInfo { Id=5,  Name="板測", HasNG=true, NeedPcbaSN=true },
+            new StationInfo { Id=1,  Name="分選", HasNG=true, NeedCellSN=true },
+            new StationInfo { Id=2,  Name="電池磚組裝", HasNG=false },
+            new StationInfo { Id=3,  Name="雷射焊接", HasNG=false },
+            new StationInfo { Id=4,  Name="電池磚測試", HasNG=true, NeedCorePackSN=true },
+            new StationInfo { Id=6,  Name="半成品測試", HasNG=true, NeedCorePackSN=true, NeedPcbaSN=true, NeedLabelSN=true },
+            new StationInfo { Id=7,  Name="成品測試", HasNG=true, NeedLabelSN=true },
+            new StationInfo { Id=8,  Name="氣密測試", HasNG=true, NeedLabelSN=true },
+            new StationInfo { Id=14, Name="燒製造日期", HasNG=true, NeedLabelSN=true },
+            new StationInfo { Id=9,  Name="成品外觀檢測", HasNG=true, NeedLabelSN=true },
+            new StationInfo { Id=10, Name="成品包裝", HasNG=false },
+            new StationInfo { Id=11, Name="打棧板", HasNG=false },
+            new StationInfo { Id=12, Name="OBA", HasNG=true, NeedLabelSN=true }
+        };
+
+        public Form1()
+        {
+            InitializeComponent();
+            // 將工站名稱加入下拉式選單 (假設有一個 ComboBox 叫 comboBoxStations)
+            foreach (var s in stations)
+            {
+                if (s.HasNG)
+                    comboBoxStations.Items.Add(s.Name);
+            }
+        }
+
+        private void Form1_Load(object sender, EventArgs e)
+        {
+
+        }
+
+        private void comboBoxStations_SelectedIndexChanged(object sender, EventArgs e)
+        {
+            // 取得選中的工站名稱
+            string selectedStationName = comboBoxStations.SelectedItem as string;
+            if (string.IsNullOrEmpty(selectedStationName))
+            {
+                textBoxLabelSN.Enabled = false;
+                return;
+            }
+
+            // 根據名稱找到對應的 StationInfo
+            var station = stations.FirstOrDefault(s => s.Name == selectedStationName);
+            if (station != null)
+            {
+                textBoxLabelSN.Enabled = station.NeedLabelSN;
+                textBoxPcbaSN.Enabled = station.NeedPcbaSN;
+                textBoxCorePackSN.Enabled = station.NeedCorePackSN;
+                textBoxCellSN.Enabled = station.NeedCellSN;
+            }
+            else
+            {
+                textBoxLabelSN.Enabled = false;
+                textBoxPcbaSN.Enabled = false;
+                textBoxCorePackSN.Enabled = false;
+                textBoxCellSN.Enabled = false;
+            }
+            ClearAllSnTextbox();
+            SetDisabledTextBoxesToNA();
+        }
+
+        private void label3_Click(object sender, EventArgs e)
+        {
+
+        }
+
+        private void buttonSave_Click(object sender, EventArgs e)
+        {
+            if (ValidateRequiredFields() == true && ValidateSnFormat() == true)
+            {
+                SaveCSV(); // 儲存到 CSV 檔案
+                MessageBox.Show("資料已儲存！", "提示", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                ClearAllInputs(); // 清空所有輸入欄位
+            }
+        }
+
+        private void SaveCSV() 
+        {
+            string dir = "./saves";
+            if (!Directory.Exists(dir))
+                Directory.CreateDirectory(dir);
+
+            string file = Path.Combine(dir, DateTime.Now.ToString("yyyy-MM-dd") + ".csv");
+            bool writeHeader = !File.Exists(file) || new FileInfo(file).Length == 0;
+            var lines = new List<string>();
+
+            if (writeHeader)
+                lines.Add("Timestamp,StationId,LabelSn,PcbaSn,CorePackSn,CellSn,Memo");
+
+            string timestamp = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss");
+            int stationId = -1;
+            string selectedStationName = comboBoxStations.SelectedItem.ToString();
+            if (!string.IsNullOrEmpty(selectedStationName))
+            {
+                var station = stations.FirstOrDefault(s => s.Name == selectedStationName);
+                if (station != null)
+                    stationId = station.Id;
+            }
+            string labelSn = textBoxLabelSN.Text;
+            string pcbaSn = textBoxPcbaSN.Text;
+            string corePackSn = textBoxCorePackSN.Text;
+            string cellSn = textBoxCellSN.Text;
+            string memo = textBoxMemo.Text; // 依實際需求填寫
+
+            lines.Add($"{timestamp},{stationId},{labelSn},{pcbaSn},{corePackSn},{cellSn},{memo}");
+
+            // 使用 UTF-8 BOM 編碼寫入，確保中文不會亂碼
+            using (var sw = new StreamWriter(file, true, new UTF8Encoding(true)))
+            {
+                foreach (var line in lines)
+                    sw.WriteLine(line);
+            }
+        }
+
+        // 檢查所有 Enabled 的 TextBox 是否都有填寫
+        private bool ValidateRequiredFields()
+        {
+            foreach (Control c in this.Controls)
+            {
+                if (c is TextBox tb && tb.Enabled)
+                {
+                    if (string.IsNullOrWhiteSpace(tb.Text))
+                    {
+                        tb.Focus();
+                        MessageBox.Show("請填寫所有必填欄位！", "錯誤", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                        return false;
+                    }
+                }
+            }
+            return true;
+        }
+
+        // 清空所有 TextBox 及 ComboBox
+        private void ClearAllInputs()
+        {
+            foreach (Control c in this.Controls)
+            {
+                if (c is TextBox tb)
+                    tb.Text = "";
+                else if (c is ComboBox cb)
+                    cb.SelectedIndex = -1;
+            }
+        }
+
+        // 清空所有 TextBox
+        private void ClearAllSnTextbox()
+        {
+            foreach (Control c in this.Controls)
+            {
+                if (c is TextBox tb) {
+                    if (tb.Name.EndsWith("SN"))
+                    {
+                        tb.Text = "";
+                    }
+                }
+            }
+        }
+
+        private void SetDisabledTextBoxesToNA()
+        {
+            foreach (Control c in this.Controls)
+            {
+                if (c is TextBox tb && !tb.Enabled)
+                {
+                    tb.Text = "N/A";
+                }
+            }
+        }
+
+        public static bool ValidateCorePackSN(string sn)
+        {
+            if (string.IsNullOrEmpty(sn))
+                return false;
+
+            string pattern = @"^0101-CORE-[0-9A-Z][0-9]{4}$";
+            return Regex.IsMatch(sn, pattern);
+        }
+
+        public static bool ValidateBmsSN(string sn)
+        {
+            if (string.IsNullOrEmpty(sn))
+                return false;
+
+            string pattern = @"^0101-BMS-[0-9A-Z][0-9]{4}$";
+            return Regex.IsMatch(sn, pattern);
+        }
+
+        public static bool ValidateLabelSN(string sn)
+        {
+            if (string.IsNullOrEmpty(sn))
+                return false;
+
+            string pattern = @"^PD2231-[0-9A-Z][0-9]{4}$";
+            return Regex.IsMatch(sn, pattern);
+        }
+
+        private bool ValidateSnFormat()
+        {
+            // CorePackSN
+            if (textBoxCorePackSN.Enabled && !string.IsNullOrWhiteSpace(textBoxCorePackSN.Text))
+            {
+                if (!ValidateCorePackSN(textBoxCorePackSN.Text))
+                {
+                    MessageBox.Show("CorePack SN 格式錯誤！", "格式錯誤", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                    textBoxCorePackSN.Focus();
+                    return false;
+                }
+            }
+            // BmsSN
+            if (textBoxPcbaSN.Enabled && !string.IsNullOrWhiteSpace(textBoxPcbaSN.Text))
+            {
+                if (!ValidateBmsSN(textBoxPcbaSN.Text))
+                {
+                    MessageBox.Show("BMS SN 格式錯誤！", "格式錯誤", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                    textBoxPcbaSN.Focus();
+                    return false;
+                }
+            }
+            // LabelSN
+            if (textBoxLabelSN.Enabled && !string.IsNullOrWhiteSpace(textBoxLabelSN.Text))
+            {
+                if (!ValidateLabelSN(textBoxLabelSN.Text))
+                {
+                    MessageBox.Show("Label SN 格式錯誤！", "格式錯誤", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                    textBoxLabelSN.Focus();
+                    return false;
+                }
+            }
+            return true;
+        }
+    }
+}
