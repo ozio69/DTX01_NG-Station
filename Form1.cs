@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Data;
+using System.Diagnostics;
 using System.Drawing;
 using System.IO;
 using System.Linq;
@@ -209,7 +210,7 @@ namespace DTX01_NGWorkStation
             if (string.IsNullOrEmpty(sn))
                 return false;
 
-            string pattern = @"^PD2231-[0-9A-Z][0-9]{4}$";
+            string pattern = @"^PD2231[0-9A-Z][0-9]{4}$";
             return Regex.IsMatch(sn, pattern);
         }
 
@@ -246,6 +247,43 @@ namespace DTX01_NGWorkStation
                 }
             }
             return true;
+        }
+
+        static void RunRelayCmd(string arguments)
+        {
+            var psi = new ProcessStartInfo
+            {
+                FileName = "./usb_relay/hidusb-relay-cmd.exe", // exe 檔名稱
+                Arguments = arguments,             // 傳入的參數
+                RedirectStandardOutput = true,     // 如果要讀回程式輸出
+                RedirectStandardError = true,
+                UseShellExecute = false,           // 必須關掉，才能重導輸出
+                CreateNoWindow = true              // 不要跳出黑視窗
+            };
+
+            using (var proc = Process.Start(psi))
+            {
+                string output = proc.StandardOutput.ReadToEnd();
+                string error = proc.StandardError.ReadToEnd();
+                proc.WaitForExit();
+
+                if (!string.IsNullOrEmpty(output))
+                    Console.WriteLine("Output: " + output);
+                if (!string.IsNullOrEmpty(error))
+                    Console.WriteLine("Error: " + error);
+            }
+        }
+
+        private void button1_Click(object sender, EventArgs e)
+        {
+            // 範例：開啟 Relay1
+            RunRelayCmd("id=QAAMZ on 1");
+        }
+
+        private void button2_Click(object sender, EventArgs e)
+        {
+            // 範例：關閉所有 Relay
+            RunRelayCmd("id=QAAMZ off all");
         }
     }
 }
