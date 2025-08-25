@@ -33,6 +33,9 @@ namespace DTX01_NGWorkStation
             new StationInfo { Id=12, Name="OBA", HasNG=true, NeedLabelSN=true }
         };
 
+        private bool flag_sn_validation = true;
+        private Dictionary<int, List<DateTime>> stationSaveTimes = new Dictionary<int, List<DateTime>>();
+
         public Form1()
         {
             InitializeComponent();
@@ -86,8 +89,34 @@ namespace DTX01_NGWorkStation
 
         private void buttonSave_Click(object sender, EventArgs e)
         {
-            if (ValidateRequiredFields() == true && ValidateSnFormat() == true)
+            if (ValidateRequiredFields() == true)
             {
+                if(flag_sn_validation == true)
+                {
+                    if(ValidateSnFormat() == true)
+                    {
+                        // do nothing
+                    }
+                    else
+                    {
+                        // return
+                        return;
+                    }
+                }
+                string selectedStationName = comboBoxStations.SelectedItem as string;
+                int stationId = -1;
+                if (!string.IsNullOrEmpty(selectedStationName))
+                {
+                    var station = stations.FirstOrDefault(s => s.Name == selectedStationName);
+                    if (station != null)
+                        stationId = station.Id;
+                }
+                
+                if (stationId != -1)
+                {
+                    CheckStationSaveLimit(stationId);
+                }
+
                 SaveCSV(); // 儲存到 CSV 檔案
                 MessageBox.Show("資料已儲存！", "提示", MessageBoxButtons.OK, MessageBoxIcon.Information);
                 ClearAllInputs(); // 清空所有輸入欄位
@@ -284,6 +313,41 @@ namespace DTX01_NGWorkStation
         {
             // 範例：關閉所有 Relay
             RunRelayCmd("id=QAAMZ off all");
+        }
+
+        private void checkBoxBypass_CheckedChanged(object sender, EventArgs e)
+        {
+            if (checkBoxBypass.Checked)
+            {
+                flag_sn_validation = false;
+            }
+            else
+            {
+                flag_sn_validation = true;
+            }
+        }
+
+        private bool CheckStationSaveLimit(int stationId)
+        {
+            var now = DateTime.Now;
+            if (!stationSaveTimes.ContainsKey(stationId))
+                stationSaveTimes[stationId] = new List<DateTime>();
+
+            // 移除一小時前的紀錄
+            stationSaveTimes[stationId] = stationSaveTimes[stationId]
+                .Where(t => (now - t).TotalHours < 1).ToList();
+
+            // 新增這次的儲存時間
+            stationSaveTimes[stationId].Add(now);
+
+            // 判斷是否超過三筆
+            if (stationSaveTimes[stationId].Count >= 3)
+            {
+                RunRelayCmd("id=QAAMZ on 1");
+                MessageBox.Show("一小時內已經有三筆相同工站的資料，請停線檢查！", "警告", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return true;
+            }
+            return false;
         }
     }
 }
