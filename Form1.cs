@@ -17,20 +17,20 @@ namespace DTX01_NGWorkStation
     {
         List<StationInfo> stations = new List<StationInfo>
         {
-            new StationInfo { Id=13, Name="二保+燒SN", HasNG=true, NeedPcbaSN=true },
-            new StationInfo { Id=5,  Name="板測", HasNG=true, NeedPcbaSN=true },
-            new StationInfo { Id=1,  Name="分選", HasNG=true, NeedCellSN=true },
+            new StationInfo { Id=13, Name="二保與SN燒錄", HasNG=true, NeedPcbaSN=true },
+            new StationInfo { Id=5,  Name="PCBA板測", HasNG=true, NeedPcbaSN=true },
+            new StationInfo { Id=1,  Name="電芯分選機", HasNG=true, NeedCellSN=true },
             new StationInfo { Id=2,  Name="電池磚組裝", HasNG=false },
-            new StationInfo { Id=3,  Name="雷射焊接", HasNG=false },
+            new StationInfo { Id=3,  Name="雷射焊接機", HasNG=false },
             new StationInfo { Id=4,  Name="電池磚測試", HasNG=true, NeedCorePackSN=true },
             new StationInfo { Id=6,  Name="半成品測試", HasNG=true, NeedCorePackSN=true, NeedPcbaSN=true, NeedLabelSN=true },
-            new StationInfo { Id=7,  Name="成品測試", HasNG=true, NeedLabelSN=true },
-            new StationInfo { Id=8,  Name="氣密測試", HasNG=true, NeedLabelSN=true },
-            new StationInfo { Id=14, Name="燒製造日期", HasNG=true, NeedLabelSN=true },
+            new StationInfo { Id=7,  Name="成品測試站", HasNG=true, NeedLabelSN=true },
+            new StationInfo { Id=8,  Name="氣密測試站", HasNG=true, NeedLabelSN=true },
+            new StationInfo { Id=14, Name="製造日期燒錄", HasNG=true, NeedLabelSN=true },
             new StationInfo { Id=9,  Name="成品外觀檢測", HasNG=true, NeedLabelSN=true },
             new StationInfo { Id=10, Name="成品包裝", HasNG=false },
             new StationInfo { Id=11, Name="打棧板", HasNG=false },
-            new StationInfo { Id=12, Name="OBA", HasNG=true, NeedLabelSN=true }
+            new StationInfo { Id=12, Name="OBA品保抽檢", HasNG=true, NeedLabelSN=true }
         };
 
         private bool flag_sn_validation = true;
@@ -123,6 +123,22 @@ namespace DTX01_NGWorkStation
             }
         }
 
+        string EscapeForNaiveCsv(string field)
+        {
+            if (string.IsNullOrEmpty(field)) return "";
+
+            // 移除換行
+            field = field.Replace("\r", "").Replace("\n", "\\n");
+
+            // 移除或替換逗號
+            field = field.Replace(",", ";");
+
+            // 移除或替換雙引號
+            field = field.Replace("\"", "'");
+
+            return field;
+        }
+
         private void SaveCSV() 
         {
             string dir = "./saves";
@@ -134,24 +150,26 @@ namespace DTX01_NGWorkStation
             var lines = new List<string>();
 
             if (writeHeader)
-                lines.Add("Timestamp,StationId,LabelSn,PcbaSn,CorePackSn,CellSn,Memo");
+                lines.Add("Timestamp,StationId,StationName,LabelSn,PcbaSn,CorePackSn,CellSn,Memo");
 
             string timestamp = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss");
             int stationId = -1;
+            string stationName = "";
             string selectedStationName = comboBoxStations.SelectedItem.ToString();
             if (!string.IsNullOrEmpty(selectedStationName))
             {
                 var station = stations.FirstOrDefault(s => s.Name == selectedStationName);
                 if (station != null)
                     stationId = station.Id;
+                    stationName = station.Name;
             }
             string labelSn = textBoxLabelSN.Text;
             string pcbaSn = textBoxPcbaSN.Text;
             string corePackSn = textBoxCorePackSN.Text;
             string cellSn = textBoxCellSN.Text;
-            string memo = textBoxMemo.Text; // 依實際需求填寫
+            string memo = EscapeForNaiveCsv(textBoxMemo.Text);
 
-            lines.Add($"{timestamp},{stationId},{labelSn},{pcbaSn},{corePackSn},{cellSn},{memo}");
+            lines.Add($"{timestamp},{stationId},{stationName},{labelSn},{pcbaSn},{corePackSn},{cellSn},{memo}");
 
             // 使用 UTF-8 BOM 編碼寫入，確保中文不會亂碼
             using (var sw = new StreamWriter(file, true, new UTF8Encoding(true)))
@@ -164,6 +182,14 @@ namespace DTX01_NGWorkStation
         // 檢查所有 Enabled 的 TextBox 是否都有填寫
         private bool ValidateRequiredFields()
         {
+            // 檢查 ComboBox 是否有選擇
+            if (comboBoxStations.SelectedIndex < 0)
+            {
+                comboBoxStations.Focus();
+                MessageBox.Show("請選擇工站！", "錯誤", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                return false;
+            }
+
             foreach (Control c in this.Controls)
             {
                 if (c is TextBox tb && tb.Enabled)
@@ -348,6 +374,19 @@ namespace DTX01_NGWorkStation
                 return true;
             }
             return false;
+        }
+
+        private void timer1_Tick(object sender, EventArgs e)
+        {
+            labelDateTime.Text = DateTime.Now.ToString("yyyy/MM/dd HH:mm:ss");
+        }
+
+        private void textBoxLabelSN_TextChanged(object sender, EventArgs e)
+        {
+            if (textBoxLabelSN.Text.StartsWith("PDEL2231,")) 
+            { 
+                textBoxLabelSN.Text = textBoxLabelSN.Text.Replace("PDEL2231,", "");
+            }
         }
     }
 }

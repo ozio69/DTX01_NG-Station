@@ -28,6 +28,7 @@
         /// </summary>
         private void InitializeComponent()
         {
+            this.components = new System.ComponentModel.Container();
             System.ComponentModel.ComponentResourceManager resources = new System.ComponentModel.ComponentResourceManager(typeof(Form1));
             this.lblTitle = new System.Windows.Forms.Label();
             this.pictureBox1 = new System.Windows.Forms.PictureBox();
@@ -50,6 +51,8 @@
             this.button2 = new System.Windows.Forms.Button();
             this.groupBox1 = new System.Windows.Forms.GroupBox();
             this.checkBoxBypass = new System.Windows.Forms.CheckBox();
+            this.labelDateTime = new System.Windows.Forms.Label();
+            this.timer1 = new System.Windows.Forms.Timer(this.components);
             ((System.ComponentModel.ISupportInitialize)(this.pictureBox1)).BeginInit();
             this.groupBox1.SuspendLayout();
             this.SuspendLayout();
@@ -123,6 +126,7 @@
             this.textBoxLabelSN.Name = "textBoxLabelSN";
             this.textBoxLabelSN.Size = new System.Drawing.Size(474, 39);
             this.textBoxLabelSN.TabIndex = 6;
+            this.textBoxLabelSN.TextChanged += new System.EventHandler(this.textBoxLabelSN_TextChanged);
             // 
             // label3
             // 
@@ -251,11 +255,28 @@
             this.checkBoxBypass.UseVisualStyleBackColor = true;
             this.checkBoxBypass.CheckedChanged += new System.EventHandler(this.checkBoxBypass_CheckedChanged);
             // 
+            // labelDateTime
+            // 
+            this.labelDateTime.AutoSize = true;
+            this.labelDateTime.Font = new System.Drawing.Font("微軟正黑體", 18F, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, ((byte)(136)));
+            this.labelDateTime.Location = new System.Drawing.Point(899, 42);
+            this.labelDateTime.Name = "labelDateTime";
+            this.labelDateTime.Size = new System.Drawing.Size(282, 31);
+            this.labelDateTime.TabIndex = 20;
+            this.labelDateTime.Text = "yyyy/mm/dd hh:mm:ss";
+            // 
+            // timer1
+            // 
+            this.timer1.Enabled = true;
+            this.timer1.Interval = 1000;
+            this.timer1.Tick += new System.EventHandler(this.timer1_Tick);
+            // 
             // Form1
             // 
             this.AutoScaleDimensions = new System.Drawing.SizeF(6F, 12F);
             this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
             this.ClientSize = new System.Drawing.Size(1260, 723);
+            this.Controls.Add(this.labelDateTime);
             this.Controls.Add(this.checkBoxBypass);
             this.Controls.Add(this.groupBox1);
             this.Controls.Add(this.label7);
@@ -276,7 +297,7 @@
             this.Controls.Add(this.lblTitle);
             this.Icon = ((System.Drawing.Icon)(resources.GetObject("$this.Icon")));
             this.Name = "Form1";
-            this.Text = "DTX01 NG紀錄工站V0.3";
+            this.Text = "DTX01 NG紀錄工站V0.4";
             this.Load += new System.EventHandler(this.Form1_Load);
             ((System.ComponentModel.ISupportInitialize)(this.pictureBox1)).EndInit();
             this.groupBox1.ResumeLayout(false);
@@ -308,6 +329,8 @@
         private System.Windows.Forms.Button button2;
         private System.Windows.Forms.GroupBox groupBox1;
         private System.Windows.Forms.CheckBox checkBoxBypass;
+        private System.Windows.Forms.Label labelDateTime;
+        private System.Windows.Forms.Timer timer1;
     }
 }
 
