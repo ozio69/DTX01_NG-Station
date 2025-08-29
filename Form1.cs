@@ -30,7 +30,8 @@ namespace DTX01_NGWorkStation
             new StationInfo { Id=9,  Name="成品外觀檢測", HasNG=true, NeedLabelSN=true },
             new StationInfo { Id=10, Name="成品包裝", HasNG=false },
             new StationInfo { Id=11, Name="打棧板", HasNG=false },
-            new StationInfo { Id=12, Name="OBA品保抽檢", HasNG=true, NeedLabelSN=true }
+            new StationInfo { Id=12, Name="OBA品保抽檢", HasNG=true, NeedLabelSN=true },
+            new StationInfo { Id=100,  Name="倍速線組裝", HasNG=true, NeedCorePackSN=true }
         };
 
         private bool flag_sn_validation = true;
